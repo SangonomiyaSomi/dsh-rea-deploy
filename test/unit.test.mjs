@@ -202,7 +202,9 @@ test('Host 插件注册六个工具，状态工具真实返回矩阵，卸载清
   }
   const status = await tools.get('rea_deploy_status').execute({}, { signal: new AbortController().signal });
   assert.equal(status.ok, true, JSON.stringify(status.error));
-  assert.equal(status.plugin.version, '1.0.0');
+  // DSH 工具结果通道要求无损 JSON；可选探测字段为 undefined 时不能原样透传。
+  assert.deepEqual(status, JSON.parse(JSON.stringify(status)));
+  assert.equal(status.plugin.version, '1.1.0');
   assert.equal(status.runtime.desiredVersion, '7.2.0');
   assert.ok(Array.isArray(status.engines.items));
   assert.ok(status.engines.items.some((item) => item.id === 'mitmproxy' && item.status === 'unsupported_platform'));
@@ -241,7 +243,7 @@ test('doctor 摘要保留 provider 可用性与失败原因，不把可选缺失
 test('安装配置与静态资源：patch、locale、icon、files 与包出口一致', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.name, 'dsh-rea-deploy');
-  assert.equal(pkg.version, '1.0.0');
+  assert.equal(pkg.version, '1.1.0');
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
   assert.equal(pkg.engines.dsh, '^0.3.0-rc.4');
