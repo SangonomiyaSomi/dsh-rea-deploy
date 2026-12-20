@@ -198,6 +198,12 @@ test('Client 模块：懒工厂格式、双语字典完整、注册主面板/组
     assert.ok(Object.hasOwn(dictionaries.zh, 'status_' + state));
     assert.ok(Object.hasOwn(dictionaries.en, 'status_' + state));
   }
+  // 每个引擎卡片都显示其目录中的官方下载/文档 HTTPS 入口，新窗口打开且隔离 opener。
+  assert.match(source, /href: engine\.docs/);
+  assert.match(source, /target: '_blank'/);
+  assert.match(source, /rel: 'noopener noreferrer'/);
+  assert.equal(dictionaries.zh.officialLinks, '官方下载 / 文档');
+  assert.equal(dictionaries.en.officialLinks, 'Official download / docs');
   const byName = (name) => registrations.filter((entry) => entry.options.name === name);
   assert.equal(byName('main').length, 1);
   assert.equal(byName('main')[0].options.key, 'dsh-rea-deploy');

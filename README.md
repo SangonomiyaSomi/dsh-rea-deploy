@@ -80,6 +80,7 @@ CLI 对应命令：`status`、`install [VERSION]`、`engines [list|install|impor
 - **TShark + capinfos**：从官方固定镜像下载 Wireshark `5.0.1` x64 MSI，校验固定 SHA-256 后以 `msiexec /a` 管理安装方式展开到私有目录，不执行常规系统安装、不动注册表。只有两个可执行文件都探测通过才一起登记 `REA_TSHARK_COMMAND` / `REA_CAPINFOS_COMMAND`；移除任一套件入口会同时移除两份受管登记与目录。
 - **IDA Pro 接入**：`ida` 自身不捆绑商业 IDA。助手先定位本机 IDA Pro 9.4+ 及 `idalib.dll`（支持 `DSH_REA_DEPLOY_IDA_DIR`/`IDADIR` 与 Windows 常见安装目录），然后用所选 Python 安装固定版本官方 `ida-mcp==20261207.0.1`、定位 pip 生成的可执行文件，写入本插件私有的 `engines/ida/ida-mcp.json`（`hexrays` 无头模式、`stdio --agent=rea`、该安装的 `IDADIR`）。只在检测到 IDA 且 pip 安装成功后才登记并注入 `REA_IDA_MCP_CONFIG`。卸载此助手登记不删除 Python 用户脚本、IDA 或商业许可；IDA MCP 本身仍会在 REA 实际调用时启动并校验其上游运行环境。
 - **Python 工具入口**：`frida` 等 pip 分支使用与 IDA 相同的解释器定位逻辑，优先取实际生成的用户脚本位置，不再假设一定位于 `Program Files`。
+- **官方入口可见**：控制面板每一张引擎/工具卡片底部都显示「官方下载 / 文档 ↗」可点击链接，直接打开目录中登记的上游 HTTPS 页面（如 [Ghidra Releases](https://github.com/NationalSecurityAgency/ghidra/releases)、[Hex-Rays ida-mcp](https://github.com/HexRaysSA/ida-mcp)、[Temurin](https://adoptium.net/temurin/releases/)、[Rizin](https://rizin.re/download/)），不能一键安装或当前系统不适用的工具也能看到来源；链接在新窗口打开并隔离 `opener`。
 
 ## 数据目录与安全边界
 
