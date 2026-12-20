@@ -1,5 +1,8 @@
 # dsh-rea-deploy
 
+[![npm](https://img.shields.io/npm/v/dsh-rea-deploy.svg)](https://www.npmjs.com/package/dsh-rea-deploy)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 为 DeepSeek Harness 可靠部署、启动和维护 [REA](https://github.com/morluto/rea) 的自研插件。REA 固定使用 npm 最新发布 **7.2.0**，自带独立受管运行时、完整性校验、引擎/外部工具矩阵、能力体检与维护入口。插件当前版本 **1.1.0**，补齐了 objdump、TShark/capinfos、Python 工具与 IDA 接入的一键部署。
 
 > 本插件只负责运行时与工具链的部署和检测，不代替 REA，也不内置或重新分发任何第三方逆向工具。
@@ -22,13 +25,13 @@
 
 要求：DeepSeek Harness `^0.3.0-rc.4`（实测 `0.3.0-rc.4`）、可被独立调用的 Node（REA 7.2.0 要求 `^22.23.4 || ^24.22.1 || >=26.12.1`，本机实测 v26.15.1）与随 Node 安装的 npm；首次部署需要访问 npm registry，解包后约 210 MB。
 
-1. 安装插件目录（DSH 的 `plugin_manager install_bundle`，或 **插件 → 添加插件 → 本地目录**）。
+1. 从 [npm](https://www.npmjs.com/package/dsh-rea-deploy) 安装包 `dsh-rea-deploy`，或下载 [v1.1.0 Release](https://github.com/SangonomiyaSomi/dsh-rea-deploy/releases/tag/v1.1.0) 后安装；本地源码可在 DSH 的 **插件 → 添加插件 → 本地目录** 中选择仓库目录。
 2. 重启 DSH 或让新配置生效。首次 MCP 启动会自动下载并校验 REA；也可先手动部署：
 
 ```powershell
-node "D:\Github Library\dsh-rea-deploy\bin\dsh-rea-deploy.mjs" install 7.2.0 --json
-node "D:\Github Library\dsh-rea-deploy\bin\dsh-rea-deploy.mjs" status
-node "D:\Github Library\dsh-rea-deploy\bin\dsh-rea-deploy.mjs" health --json
+npx --yes dsh-rea-deploy@1.1.0 install 7.2.0 --json
+npx --yes dsh-rea-deploy@1.1.0 status
+npx --yes dsh-rea-deploy@1.1.0 health --json
 ```
 
 3. 在 DSH 中直接使用 `mcp__rea__*`；另可使用本插件的六个管理工具：
@@ -106,7 +109,7 @@ CLI 对应命令：`status`、`install [VERSION]`、`engines [list|install|impor
 
 ## 已规避的 dsh-rea-powerpack 0.2.1 具体问题
 
-结合 `session-8e199c99-921d-4cc6-b1d4-c7dc70c67388` 的真实故障与本插件实现：
+结合旧插件 `dsh-rea-powerpack` 0.2.1 的真实故障与本插件实现：
 
 1. **WABT 404 与错误目录假设**：0.2.1 请求不存在的 `wabt-1.0.42-windows-x64.zip` 并假设 exe 在根目录。本插件使用真实 `.tar.gz`、固定 SHA-256、`--strip-components=1` 后检查 `bin/wasm2wat.exe`，探测到 1.0.42 才登记。
 2. **pip 成功却被误报找不到**：0.2.1 只在 `Program Files\Python\...\Scripts` 找脚本。本插件通过解释器 `python -m site --user-base` 与 `sysconfig` 思路定位用户脚本目录、解释器旁 Scripts；找不到时报告实际搜索目录而不是把 pip 退出码当成功。
@@ -158,3 +161,7 @@ $env:REA_DEPLOY_LIVE_TESTS='1'; npm run test:live
 ## 许可
 
 本插件代码 MIT。REA 为 MIT；Hopper、IDA、JEB 等为商业软件，需自行合法取得许可。各引擎许可证见对应上游。
+
+## 参与贡献
+
+问题与功能建议请提交到 [GitHub Issues](https://github.com/SangonomiyaSomi/dsh-rea-deploy/issues)。提交前请先运行 `npm test`；涉及真实下载的集成测试通过 `REA_DEPLOY_LIVE_TESTS=1 npm run test:live` 显式启用。
