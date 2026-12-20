@@ -81,6 +81,8 @@ function humanHealth(report) {
       lines.push(`MCP 能力探针: 握手成功，server ${report.mcp.server?.name ?? '?'} ${report.mcp.server?.version ?? ''}；tools/list ${report.mcp.tools?.count ?? 0} 个工具`);
       if (report.mcp.capabilities?.ok) {
         lines.push(`能力分组: 可用 ${report.mcp.capabilities.groups.available} / ${report.mcp.capabilities.groups.total}；可用操作 ${report.mcp.capabilities.operations.available}；有可用能力的 provider: ${report.mcp.capabilities.providersWithAvailableGroups.join(', ') || '无'}`);
+        const availability = report.mcp.capabilities.toolAvailability;
+        if (availability) lines.push(`工具可用性: 可用工具组 ${availability.availableGroups} / ${availability.groups}，可用操作 ${availability.availableOperations}；不可用原因 ${JSON.stringify(availability.unavailableByReason)}`);
       } else if (report.mcp.capabilities) {
         lines.push(`binary_session 能力报告: ${report.mcp.capabilities.reason ?? '不可用'}`);
       }

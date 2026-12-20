@@ -119,11 +119,12 @@ $env:REA_DEPLOY_LIVE_TESTS='1'; npm run test:live
 - 真实从 npm 部署 `rea-agents@7.2.0`：下载 tarball 48.8 MiB，SRI 与本地 SHA-512 一致；解包后 `dist`、package.json 与 addon 均通过；addon SHA-256 `d6a06640…38b043` 与 7.2.0 清单一致。
 - 幂等复用、隔离目录篡改 addon 后检测并自动重装修复、两个独立进程并发首次部署只安装一次（见 `test/live.test.mjs`）。
 - MCP stdio 实测：server `rea 7.2.0`，协议协商成功，`tools/list` 返回 **288** 个工具，`binary_session` 返回能力分组。
-- REA `doctor` 在合成环境下实测 `ghidra`（12.2）、`ida`（hexrays-ida-mcp）、`jadx`（0.8.0）provider 可用，`ilspycmd` 使用真实 apphost 后检查通过；core node/host 健康。`reaHealthy` 仍可能因缺少可选 REA skill/注册而为 false，体检结果把功能可用性与这类配置漂移分开呈现。
+- REA `doctor` 在合成环境下实测 `ghidra`（12.2）、`ida`（hexrays-ida-mcp）、`jadx`（0.8.0）provider 可用，`ilspycmd` 使用真实 apphost 后检查通过；core node/host 健康。`reaHealthy` 仍可能因缺少可选 REA skill/注册而为 false，体检结果把功能可用性与这类配置漂移分开呈现。这是回退旧插件之前的实测；回退后全新工具状态中只剩用户原本自行安装的 Ghidra 12.2 作为深分析 provider。
 - 引擎真实安装：在隔离数据目录实际下载、校验、解包、探测并移除 WABT 1.0.42、JADX 0.8.0、Apktool 3.0.3；同时验证 0.7.1/内容不符的 JADX 会被判为 `misconfigured`，`ilspycmd.cmd` 被拒绝并自动选择 `.store` 内真实 `ilspycmd.exe`，外部文件在取消登记后仍保留。
-- 自动化结果：离线 10 项全部通过；设置 `REA_DEPLOY_LIVE_TESTS=1` 后 6 项真实集成测试全部通过（约 112 秒，其中实际下载/解包/修复与三次引擎安装各占数十秒）。
+- 自动化结果：离线 10 项全部通过；设置 `REA_DEPLOY_LIVE_TESTS=1` 后 6 项真实集成测试全部通过（约 110 秒，其中实际下载/解包/修复与三次引擎安装各占数十秒）。回退旧插件后已在全新工具状态上重跑，结果仍为 10/10 + 6/6。
+- DSH 实机装载：通过 `plugin_manager install_bundle` 安装到正在运行的 DSH 0.3.0-rc.4；`rea_deploy_install` Host 工具在 DSH 内成功调用；MCP 行经热重载后 `mcp__rea__*` 恢复注册（`binary_session` 实测成功，`server_identity.package.root_path` 指向本插件受管目录 `…\dsh-rea-deploy\runtimes\7.2.0`，协议协商为 2026-07-28，288 个工具）。随后按用户要求卸载 `dsh-rea-powerpack` 并回退其全部配置/安装痕迹；本插件现在不依赖任何旧插件文件。
 
-**边界**：未在 Linux/macOS 实机验证（相关目录、包名按通用逻辑实现，Windows 是本轮完整实测平台）；Ghidra、IDA、TShark、Rizin 等自备/商业工具不提供自动下载；`frida-tools`/`mitmproxy` 的 pip 安装路径主要针对本机已安装实例做了探测验证，未执行卸载/重装用户 Python 环境；未对真实 APK/DEX 做反编译产物正确性回归（那属于 REA/引擎本身的验证）。
+**边界**：未在 Linux/macOS 实机验证（相关目录、包名按通用逻辑实现，Windows 是本轮完整实测平台）；Ghidra、IDA、TShark、Rizin 等自备/商业工具不提供自动下载；`frida-tools`/`mitmproxy` 的 pip 安装分支未做从零联网安装的真实测试（只在旧环境已安装实例上验证了用户脚本目录探测）；未对真实 APK/DEX 做反编译产物正确性回归（那属于 REA/引擎本身的验证）。
 
 ## 安装到 DSH 时的已知环境问题
 

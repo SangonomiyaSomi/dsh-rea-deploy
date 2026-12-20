@@ -11,7 +11,7 @@ import { getHealthReport } from '../lib/health.mjs';
 import { probeReaMcp } from '../lib/mcp-probe.mjs';
 import { findReaNode } from '../lib/node-tools.mjs';
 import { resolveDeployHome } from '../lib/paths.mjs';
-import { evaluateEngine, readEngineRegistry } from '../lib/probes.mjs';
+import { evaluateEngine, probeEngine, readEngineRegistry } from '../lib/probes.mjs';
 import { ensureRuntime, getRuntimeStatus, resolveLaunchRuntime, validateReaRuntime } from '../lib/runtime.mjs';
 import { publicError } from '../lib/util.mjs';
 
@@ -230,7 +230,7 @@ function writeRegistryForTest(home, registry) {
   fs.writeFileSync(path.join(home, 'engines.registry.json'), `${JSON.stringify(registry, null, 2)}\n`);
 }
 
-test('真实主机探测：已安装的 Rizin/objdump/Frida 不会被误判，导入外部文件不删除原文件', live, async () => {
+test('真实主机探测：已安装工具保持可用，缺失或不适用工具不被误报，导入外部文件不删除原文件', live, async () => {
   const home = tempDir('dsh-rea-live-import-');
   const env = { ...process.env, DSH_REA_DEPLOY_HOME: home };
   try {
@@ -238,15 +238,30 @@ test('真实主机探测：已安装的 Rizin/objdump/Frida 不会被误判，�
     const byId = new Map(matrix.engines.map((item) => [item.id, item]));
     if (process.platform === 'win32') {
       assert.equal(byId.get('mitmproxy').status, 'unsupported_platform');
-      assert.equal(byId.get('frida').ok, true, JSON.stringify(byId.get('frida')));
-      assert.match(byId.get('frida').path.replaceAll('\\', '/'), /Roaming\/Python\/Python3\d+\/Scripts\/frida-ps\.exe$/);
-      assert.equal(byId.get('objdump').ok, true, JSON.stringify(byId.get('objdump')));
-      assert.match(byId.get('objdump').version, /^2\./);
+      // Optional tools may legitimately be absent after the powerpack rollback.
+      // If they are present, discovery must use the real executable and version.
+      if (byId.get('frida').ok) {
+        assert.match(byId.get('frida').path.replaceAll('\\', '/'), /Roaming\/Python\/Python3\d+\/Scripts\/frida-ps\.exe$/);
+        assert.match(byId.get('frida').version, /^\d+\./);
+      } else {
+        assert.ok(['missing', 'misconfigured'].includes(byId.get('frida').status));
+      }
+      if (byId.get('objdump').ok) assert.match(byId.get('objdump').version, /^2\./);
+      else assert.ok(['missing', 'misconfigured'].includes(byId.get('objdump').status));
       assert.equal(byId.get('rizin').ok, true, JSON.stringify(byId.get('rizin')));
       assert.equal(byId.get('rizin').version, '0.9.1');
       assert.equal(byId.get('ilspy').ok, true, JSON.stringify(byId.get('ilspy')));
       assert.ok(byId.get('ilspy').path.toLowerCase().endsWith('ilspycmd.exe'), 'must use apphost exe, never .cmd shim');
-      assert.equal(byId.get('ilspy').attempts?.some((attempt) => /\.cmd$/i.test(attempt.path) && attempt.ok === false), true, 'legacy .cmd shim is rejected');
+      const cmdShim = path.join(os.homedir(), '.dotnet', 'tools', 'ilspycmd.cmd');
+      if (fs.existsSync(cmdShim)) {
+        const rejected = probeEngine('ilspy', cmdShim, env);
+        assert.equal(rejected.ok, false, 'the dotnet-tool .cmd shim must be rejected by the ilspy probe');
+        assert.match(rejected.reason, /shim|\.cmd/);
+      }
+      assert.equal(byId.get('java').ok, true, JSON.stringify(byId.get('java')));
+      assert.equal(byId.get('adb').ok, true, JSON.stringify(byId.get('adb')));
+      assert.match(byId.get('adb').path, /platform-tools[\\/]adb\.exe$/);
+      assert.equal(byId.get('browser').ok, true, JSON.stringify(byId.get('browser')));
     }
     if (process.platform === 'win32' && byId.get('rizin').ok) {
       const original = byId.get('rizin').path;
