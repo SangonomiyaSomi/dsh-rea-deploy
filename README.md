@@ -13,6 +13,10 @@
 - **自动安装、导入已有安装、移除**：见下表。下载强制固定 SHA-256（无发布摘要的 Google latest 归档记录实际 SHA-256 并要求实测版本通过）；所有安装完成后重新探测真实可执行文件，绝不只凭退出码标绿。
 - **能力体检**：组合七项工具真实探测、将注入的环境和 REA 自带只读 `doctor`，并通过真实 MCP stdio 握手读取 `tools/list`（当前 288 个工具）和 `binary_session` 能力分组/操作可用性。
 - **维护**：导入非标准目录安装、幂等重装/修复、切换已验证 REA 版本、移除本插件托管文件或取消登记、查看数据目录与工具来源。修改引擎登记后，正在运行的 REA MCP 需要重启/重新加载才能继承新环境。
+- **可视化控制面板**：Client 半注册到 DSH Web 的 `main`、`plugins.bundle.config` 与 `plugins.row.config`。点击左侧「REA 部署」入口，或在「插件」中点击 **REA 部署** 组件/行的名称，即可进入完整控制面板：运行时状态与校验摘要、版本部署/修复/切换、全部引擎与外部工具的用途/适用系统/版本/路径/原因、每个可用工具的安装/移除按钮、每个缺失工具的安装按钮与已有安装导入框、能力体检按钮与最近结果、将注入 REA 的环境变量。宽表格改为响应式卡片，深浅主题只使用 DSH 主题 token。
+- **侧栏固定开关**：控制面板顶部「固定在左侧栏」开关即时注册/撤销 `sidebar.panellist` 入口，并持久化到浏览器 `localStorage`（键 `dsh-rea-deploy.sidebar-pinned.v1`，默认固定）。关闭后入口从左侧栏移除，但主面板仍注册，仍可从插件页的组件详情打开控制面板并重新打开开关。全部面板操作通过 `/rea-deploy-api/status` 与 `/rea-deploy-api/action`（`auth: required`、同源、JSON、请求体 64 KiB 上限、`Cache-Control: no-store`）调用与六个 Host 工具相同的一套 `lib/operations.mjs` 核心，不在 Client 重复业务逻辑。
+
+![控制面板实机截图：运行时概览与侧栏固定开关](docs/screenshots/control-panel-overview.webp)
 
 ## 快速开始
 
@@ -121,10 +125,17 @@ $env:REA_DEPLOY_LIVE_TESTS='1'; npm run test:live
 - MCP stdio 实测：server `rea 7.2.0`，协议协商成功，`tools/list` 返回 **288** 个工具，`binary_session` 返回能力分组。
 - REA `doctor` 在合成环境下实测 `ghidra`（12.2）、`ida`（hexrays-ida-mcp）、`jadx`（0.8.0）provider 可用，`ilspycmd` 使用真实 apphost 后检查通过；core node/host 健康。`reaHealthy` 仍可能因缺少可选 REA skill/注册而为 false，体检结果把功能可用性与这类配置漂移分开呈现。这是回退旧插件之前的实测；回退后全新工具状态中只剩用户原本自行安装的 Ghidra 12.2 作为深分析 provider。
 - 引擎真实安装：在隔离数据目录实际下载、校验、解包、探测并移除 WABT 1.0.42、JADX 0.8.0、Apktool 3.0.3；同时验证 0.7.1/内容不符的 JADX 会被判为 `misconfigured`，`ilspycmd.cmd` 被拒绝并自动选择 `.store` 内真实 `ilspycmd.exe`，外部文件在取消登记后仍保留。
-- 自动化结果：离线 10 项全部通过；设置 `REA_DEPLOY_LIVE_TESTS=1` 后 6 项真实集成测试全部通过（约 110 秒，其中实际下载/解包/修复与三次引擎安装各占数十秒）。回退旧插件后已在全新工具状态上重跑，结果仍为 10/10 + 6/6。
+- 自动化结果：离线 **14 项全部通过**（含控制面板 HTTP API 的状态/鉴权边界外的输入校验/不支持系统拒绝、Client 懒工厂注册、双语字典完整性与偏好存储约定）；设置 `REA_DEPLOY_LIVE_TESTS=1` 后 6 项真实集成测试全部通过（约 110 秒，其中实际下载/解包/修复与三次引擎安装各占数十秒）。回退旧插件后已在全新工具状态上重跑，结果仍为 14/14 + 6/6。
 - DSH 实机装载：通过 `plugin_manager install_bundle` 安装到正在运行的 DSH 0.3.0-rc.4；`rea_deploy_install` Host 工具在 DSH 内成功调用；MCP 行经热重载后 `mcp__rea__*` 恢复注册（`binary_session` 实测成功，`server_identity.package.root_path` 指向本插件受管目录 `…\dsh-rea-deploy\runtimes\7.2.0`，协议协商为 2026-07-28，288 个工具）。随后按用户要求卸载 `dsh-rea-powerpack` 并回退其全部配置/安装痕迹；本插件现在不依赖任何旧插件文件。
+- 控制面板实机（DSH Desktop Windows，中文/深色主题，经 CUA 截图逐项确认）：左侧栏出现「REA 部署」并打开完整面板；运行时、Node/npm、SRI、addon 摘要正确；面板可滚动到全部 25 项引擎卡片；缺失的 JADX 显示安装/导入控件，不适用工具无安装控件；点击 JADX「安装」后真实变为「可用 0.8.0 / SHA-256 已校验」并显示本插件 engines 目录，再点击「移除托管 / 取消登记」恢复为缺少；点击「运行能力体检」显示处理中状态并在约 20 秒后刷新为最新结果（REA 7.2.0、288 个 tools/list 工具、doctor 仅 Ghidra 可用，与回退后的全新状态一致）。
 
 **边界**：未在 Linux/macOS 实机验证（相关目录、包名按通用逻辑实现，Windows 是本轮完整实测平台）；Ghidra、IDA、TShark、Rizin 等自备/商业工具不提供自动下载；`frida-tools`/`mitmproxy` 的 pip 安装分支未做从零联网安装的真实测试（只在旧环境已安装实例上验证了用户脚本目录探测）；未对真实 APK/DEX 做反编译产物正确性回归（那属于 REA/引擎本身的验证）。
+
+**控制面板视觉验证边界**：已在真实 DSH Desktop 窗口确认主面板、侧栏入口、滚动、引擎安装/移除与体检交互。侧栏开关的默认「开」与入口显示已实机确认；关闭/重新固定分支由 Client 注册单元测试与持久化逻辑覆盖，但视觉核验期间用户接管了桌面，未继续在用户窗口内点击该开关。插件详情页的 `plugins.bundle.config` / `plugins.row.config` 注入由注册单元测试验证，视觉核验同样受此限制。如需自行检查：关闭开关应立即隐藏左侧入口，重新打开后入口恢复；从「插件 → 已安装 → REA 部署」进入详情页应看到同一控制面板。
+
+![引擎矩阵与真实安装结果](docs/screenshots/engine-installed-via-panel.webp)
+
+![控制面板中的能力体检结果](docs/screenshots/capability-health.webp)
 
 ## 安装到 DSH 时的已知环境问题
 

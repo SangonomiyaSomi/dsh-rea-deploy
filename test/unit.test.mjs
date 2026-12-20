@@ -247,6 +247,11 @@ test('安装配置与静态资源：patch、locale、icon、files 与包出口�
   assert.equal(pkg.engines.dsh, '^0.3.0-rc.4');
   assert.ok(pkg.exports['./locale/*.json']);
   assert.ok(pkg.exports['./icon']);
+  assert.equal(pkg.exports['./client'], './lib/client.js');
+  assert.equal(pkg.dsh.client.platform, 'web');
+  assert.equal(pkg.dsh.client.immediately, true);
+  assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-slots'));
+  assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-locale'));
   for (const dir of ['bin', 'lib', 'locale']) assert.ok(pkg.files.includes(dir), dir);
   const patch = fs.readFileSync(path.join(ROOT, 'cordis.patch.yml'), 'utf8');
   for (const needle of ["id: dsh-rea-deploy", "id: dsh-rea-deploy-mcp", "name: '@deepseek-ai/dsh-mcp-client'", 'serverName: rea', 'transport: stdio', 'toolCallTimeoutMs: 900000', 'startupTimeoutMs: 900000', 'node_modules/dsh-rea-deploy/lib/rea-mcp.mjs', 'ELECTRON_RUN_AS_NODE']) {
@@ -262,7 +267,7 @@ test('安装配置与静态资源：patch、locale、icon、files 与包出口�
   assert.match(icon, /^<svg[^>]+width="36"[^>]+height="36"[^>]+viewBox="0 0 36 36"/);
   assert.ok(!/<script|<style|<text|<image|foreignObject/i.test(icon));
   assert.ok(Buffer.byteLength(icon) <= 256 * 1024);
-  for (const file of ['lib/index.js', 'lib/rea-mcp.mjs', 'bin/dsh-rea-deploy.mjs', 'README.md', 'LICENSE', 'icon.svg', 'cordis.patch.yml']) {
+  for (const file of ['lib/index.js', 'lib/client.js', 'lib/web-api.mjs', 'lib/operations.mjs', 'lib/rea-mcp.mjs', 'bin/dsh-rea-deploy.mjs', 'README.md', 'LICENSE', 'icon.svg', 'cordis.patch.yml']) {
     assert.ok(fs.existsSync(path.join(ROOT, file)), file);
   }
   const error = publicError(Object.assign(new Error('x'), { code: 'X' }));
