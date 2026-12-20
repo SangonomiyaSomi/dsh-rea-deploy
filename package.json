@@ -1,0 +1,48 @@
+{
+  "name": "dsh-rea-deploy",
+  "version": "1.0.0",
+  "description": "Reliably deploy, verify, and launch REA for DeepSeek Harness from a pinned, self-contained npm release.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "dsh-rea-deploy": "./bin/dsh-rea-deploy.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "locale",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": "^0.3.0-rc.4"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:live": "node --test test/live.test.mjs",
+    "check": "node --check lib/index.js && node --check bin/dsh-rea-deploy.mjs && node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "rea",
+    "deploy",
+    "mcp"
+  ]
+}

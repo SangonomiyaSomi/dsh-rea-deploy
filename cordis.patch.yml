@@ -1,0 +1,22 @@
+# dsh-rea-deploy: one management toolset plus one REA stdio MCP server.
+# The launcher lives in this bundle and resolves its own path from the profile.
+- insert:
+    - id: dsh-rea-deploy
+      name: dsh-rea-deploy
+    - id: dsh-rea-deploy-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: rea
+        transport: stdio
+        command: !!js "process.execPath"
+        args: !!js "(() => { const profile = process.env.DSH_PROFILE_DIR || ctx.dshHomePath('profiles', process.env.DSH_PROFILE || 'desktop'); return [profile + '/node_modules/dsh-rea-deploy/lib/rea-mcp.mjs']; })()"
+        env:
+          ELECTRON_RUN_AS_NODE: '1'
+          DSH_REA_DEPLOY_HOME: !!js "process.env.DSH_REA_DEPLOY_HOME || ''"
+          DSH_REA_DEPLOY_VERSION: !!js "process.env.DSH_REA_DEPLOY_VERSION || ''"
+          DSH_REA_DEPLOY_AUTO_INSTALL: !!js "process.env.DSH_REA_DEPLOY_AUTO_INSTALL || ''"
+          DSH_REA_DEPLOY_NODE: !!js "process.env.DSH_REA_DEPLOY_NODE || ''"
+          DSH_REA_DEPLOY_NPM_CLI: !!js "process.env.DSH_REA_DEPLOY_NPM_CLI || ''"
+        startupTimeoutMs: 900000
+        toolCallTimeoutMs: 900000
+        failOnStartupError: false

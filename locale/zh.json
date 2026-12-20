@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "REA 部署",
+    "description": "从固定版本的 npm 发布包为 DeepSeek Harness 部署并启动 REA。首次启动时把自包含的 rea-agents 包下载到独立数据目录，校验 registry 完整性及 Windows 原生插件摘要，原子激活后以 stdio MCP 提供 mcp__rea__* 工具。附带 rea_deploy_status 与 rea_deploy_install，用于检查、修复和切换版本。本插件不安装 IDA、Ghidra、JADX、apktool、WABT、YARA 等分析引擎，会继承 DSH 进程中的引擎设置，并在缺失时自动探测 JAVA_HOME 与 Rizin。首次安装需要联网，解包后约占用 210 MB。关闭插件后不再管理和加载 REA，但已下载的运行时仍保留在数据目录中。"
+  }
+}
