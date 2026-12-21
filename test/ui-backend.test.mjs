@@ -144,7 +144,7 @@ function loadClientFactory() {
   });
 }
 
-test('Client 模块：懒工厂格式、双语字典完整、注册主面板/组件详情/侧栏入口，无 Harness 包导入', () => {
+test('Client 模块：懒工厂格式、双语字典完整、注册主面板/原生详情快捷按钮/默认固定的侧栏入口，无 Harness 包导入', () => {
   const source = fs.readFileSync(path.join(ROOT, 'lib', 'client.js'), 'utf8');
   assert.match(source, /window\.__ModuleLoader__\.load\(\{\s*id: 'dsh-rea-deploy'/);
   assert.ok(!/require\(['"]@deepseek-ai\//.test(source), 'Client must not require Harness Client packages');
@@ -207,60 +207,62 @@ test('Client 模块：懒工厂格式、双语字典完整、注册主面板/组
   const byName = (name) => registrations.filter((entry) => entry.options.name === name);
   assert.equal(byName('main').length, 1);
   assert.equal(byName('main')[0].options.key, 'dsh-rea-deploy');
-  assert.equal(byName('plugins.bundle.config').length, 1);
+  assert.deepEqual(registrations.map((entry) => entry.options.name).sort(), ['main', 'plugins.bundle.config', 'sidebar.panellist']);
+  assert.equal(byName('plugins.bundle.config').length, 1, '原生插件详情页只注册紧凑工具栏');
   assert.equal(byName('plugins.bundle.config')[0].options.key, 'dsh-rea-deploy');
-  assert.deepEqual(byName('plugins.row.config').map((entry) => entry.options.key).sort(), ['dsh-rea-deploy#dsh-rea-deploy', 'dsh-rea-deploy#dsh-rea-deploy-mcp']);
-  assert.equal(byName('sidebar.panellist').length, 1, 'default pinned state registers the sidebar entry');
+  assert.equal(byName('plugins.row.config').length, 0, '原生插件行不嵌入部署界面');
+  assert.equal(byName('sidebar.panellist').length, 1, '默认固定时注册侧栏入口');
   const sidebar = byName('sidebar.panellist')[0];
   assert.equal(sidebar.options.id, 'dsh-rea-deploy');
+  assert.equal(sidebar.options.order, 40);
   assert.equal(sidebar.options.label(), 'REA 部署');
+  assert.equal(dictionaries.en.title, 'REA deploy');
   for (const entry of registrations) assert.equal(typeof entry.component, 'function');
   for (const dispose of disposers.reverse()) dispose();
 });
 
-test('Client 偏好存储：切换固定在侧栏可持久化并撤销/恢复侧栏注册', () => {
+test('Client 注册生命周期：默认固定，偏好持久化，主面板/原生快捷工具栏/侧栏随作用域释放', () => {
   const source = fs.readFileSync(path.join(ROOT, 'lib', 'client.js'), 'utf8');
-  let loaded;
-  const storage = new Map();
-  const sandbox = { window: { __ModuleLoader__: { load(definition) { loaded = definition; } }, localStorage: { getItem(key) { return storage.has(key) ? storage.get(key) : null; }, setItem(key, value) { storage.set(key, String(value)); } } } };
-  sandbox.globalThis = sandbox;
-  vm.runInNewContext(source, sandbox, { filename: 'lib/client.js' });
-  const fakeReact = {
-    createElement() { return null; }, Fragment: Symbol('Fragment'),
-    useState(initial) { return [typeof initial === 'function' ? initial() : initial, () => {}]; },
-    useEffect() {}, useCallback(fn) { return fn; }, useRef(value) { return { current: value }; }, useReducer(initial) { return [initial, () => {}]; },
-  };
-  const plugin = loaded.factory((name) => name === 'react' ? fakeReact : undefined);
-  let sidebarActive = true;
-  let sidebarRegistrations = 0;
-  let sidebarDisposals = 0;
-  let switchListener;
+  assert.match(source, /localStorage\.getItem\(PIN_KEY\)/);
+  assert.match(source, /localStorage\.setItem\(PIN_KEY, pinnedValue \? 'true' : 'false'\)/);
+  assert.match(source, /ctx\.inject\(\['layout'\], \(scoped\) => \{ layout = scoped\.layout; \}\)/);
+  assert.match(source, /layout\.selectPanel\(PANEL_ID\)/);
+  assert.match(source, /const unsubscribePinned = store\.subscribe\(syncSidebar\)/);
+  assert.ok(!/['"]plugins\.row\.config['"]/.test(source), '不在每行入口注册重复快捷栏');
+  const plugin = loadClientFactory();
+  const disposers = [];
+  const registered = { main: 0, 'plugins.bundle.config': 0, 'sidebar.panellist': 0 };
+  const disposed = { main: 0, 'plugins.bundle.config': 0, 'sidebar.panellist': 0 };
   const fakeCtx = {
-    effect(fn) { fn(); },
+    effect(fn) {
+      const dispose = fn();
+      if (typeof dispose === 'function') disposers.push(dispose);
+      return dispose;
+    },
+    inject(names, callback) {
+      assert.deepEqual(Array.from(names), ['layout']);
+      callback({ layout: { selectPanel() {} } });
+      return () => {};
+    },
     locale: { register() { return () => {}; }, subscribe() { return () => {}; }, bind() { return (key) => key; } },
     slots: {
       inject(name, callback) {
-        if (name !== 'sidebar.panellist') return callback();
-        if (!sidebarActive) return () => {};
         const dispose = callback();
-        return () => { sidebarDisposals += 1; dispose(); };
+        return () => { if (typeof dispose === 'function') dispose(); };
       },
       register(options) {
-        if (options.name === 'sidebar.panellist') sidebarRegistrations += 1;
-        return () => {};
+        registered[options.name] += 1;
+        let active = true;
+        return () => { if (active) { active = false; disposed[options.name] += 1; } };
       },
     },
   };
   plugin.apply(fakeCtx);
-  assert.equal(sidebarRegistrations, 1);
-  // The switch handler closes over `store`; inspect it through the rendered Page props is not possible with the inert React fake,
-  // so verify the persisted default and the exported preference contract in source.
-  assert.equal(storage.get('dsh-rea-deploy.sidebar-pinned.v1'), undefined);
-  assert.match(source, /localStorage\.setItem\(PIN_KEY, pinnedValue \? 'true' : 'false'\)/);
-  assert.match(source, /const unsubscribePinned = store\.subscribe\(syncSidebar\)/);
-  assert.match(source, /else if \(!store\.get\(\) && sidebarDispose\)/);
-  assert.match(source, /sidebarDispose = ctx\.slots\.inject\('sidebar\.panellist'/);
-  void sidebarActive;
-  void sidebarDisposals;
-  void switchListener;
+  assert.deepEqual(registered, { main: 1, 'plugins.bundle.config': 1, 'sidebar.panellist': 1 });
+  assert.deepEqual(disposed, { main: 0, 'plugins.bundle.config': 0, 'sidebar.panellist': 0 });
+  assert.ok(disposers.length >= 3, '插槽入口由 effect 管理并返回清理函数');
+  for (const dispose of disposers.reverse()) dispose();
+  assert.deepEqual(disposed, { main: 1, 'plugins.bundle.config': 1, 'sidebar.panellist': 1 });
+  for (const dispose of disposers) dispose();
+  assert.deepEqual(disposed, { main: 1, 'plugins.bundle.config': 1, 'sidebar.panellist': 1 }, '重复释放不会重复撤销');
 });

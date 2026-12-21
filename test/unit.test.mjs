@@ -204,7 +204,7 @@ test('Host 插件注册七个工具，状态工具真实返回矩阵与官方技
   assert.equal(status.ok, true, JSON.stringify(status.error));
   // DSH 工具结果通道要求无损 JSON；可选探测字段为 undefined 时不能原样透传。
   assert.deepEqual(status, JSON.parse(JSON.stringify(status)));
-  assert.equal(status.plugin.version, '1.2.0');
+  assert.equal(status.plugin.version, '1.2.3');
   assert.equal(status.runtime.desiredVersion, '7.2.0');
   assert.equal(typeof status.official.available, 'boolean');
   assert.equal(typeof status.official.ready, 'boolean');
@@ -247,10 +247,10 @@ test('doctor 摘要保留 provider 可用性与失败原因，不把可选缺失
 test('安装配置与静态资源：patch、locale、icon、files 与包出口一致', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.name, 'dsh-rea-deploy');
-  assert.equal(pkg.version, '1.2.0');
+  assert.equal(pkg.version, '1.2.3');
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
-  assert.equal(pkg.engines.dsh, '^0.3.0-rc.4');
+  assert.equal(pkg.engines.dsh, '>=0.3.0-rc.1 <0.4.0');
   assert.ok(pkg.exports['./locale/*.json']);
   assert.ok(pkg.exports['./icon']);
   assert.equal(pkg.exports['./client'], './lib/client.js');
@@ -259,6 +259,13 @@ test('安装配置与静态资源：patch、locale、icon、files 与包出口�
   assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-slots'));
   assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-locale'));
   for (const dir of ['bin', 'lib', 'locale']) assert.ok(pkg.files.includes(dir), dir);
+  assert.ok(pkg.files.includes('screenshots.json'), '市场截图清单必须随 npm 包发布');
+  const marketShots = JSON.parse(fs.readFileSync(path.join(ROOT, 'screenshots.json'), 'utf8'));
+  assert.equal(marketShots.length, 3);
+  for (const rel of marketShots) {
+    assert.match(rel, /^docs\/screenshots\/[a-z0-9-]+\.webp$/);
+    assert.ok(fs.statSync(path.join(ROOT, rel)).size > 0, rel);
+  }
   const patch = fs.readFileSync(path.join(ROOT, 'cordis.patch.yml'), 'utf8');
   for (const needle of ["id: dsh-rea-deploy", "id: dsh-rea-deploy-mcp", "name: '@deepseek-ai/dsh-mcp-client'", 'serverName: rea', 'transport: stdio', 'toolCallTimeoutMs: 900000', 'startupTimeoutMs: 900000', 'node_modules/dsh-rea-deploy/lib/rea-mcp.mjs', 'ELECTRON_RUN_AS_NODE']) {
     assert.ok(patch.includes(needle), needle);
