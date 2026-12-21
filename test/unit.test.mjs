@@ -181,7 +181,7 @@ function registerFake() {
   return { tools, disposers, ctx };
 }
 
-test('Host 插件注册六个工具，状态工具真实返回矩阵，卸载清理生效', async () => {
+test('Host 插件注册七个工具，状态工具真实返回矩阵与官方技能状态，卸载清理生效', async () => {
   const plugin = await import('../lib/index.js');
   assert.equal(plugin.name, 'dsh-rea-deploy');
   assert.deepEqual(plugin.inject, ['tools']);
@@ -189,7 +189,7 @@ test('Host 插件注册六个工具，状态工具真实返回矩阵，卸载清
   plugin.apply(ctx);
   assert.deepEqual([...tools.keys()].sort(), [
     'rea_deploy_health', 'rea_deploy_import_engine', 'rea_deploy_install',
-    'rea_deploy_install_engine', 'rea_deploy_remove_engine', 'rea_deploy_status',
+    'rea_deploy_install_engine', 'rea_deploy_install_skill', 'rea_deploy_remove_engine', 'rea_deploy_status',
   ]);
   for (const tool of tools.values()) {
     assert.equal(typeof tool.description, 'string');
@@ -204,8 +204,12 @@ test('Host 插件注册六个工具，状态工具真实返回矩阵，卸载清
   assert.equal(status.ok, true, JSON.stringify(status.error));
   // DSH 工具结果通道要求无损 JSON；可选探测字段为 undefined 时不能原样透传。
   assert.deepEqual(status, JSON.parse(JSON.stringify(status)));
-  assert.equal(status.plugin.version, '1.1.0');
+  assert.equal(status.plugin.version, '1.2.0');
   assert.equal(status.runtime.desiredVersion, '7.2.0');
+  assert.equal(typeof status.official.available, 'boolean');
+  assert.equal(typeof status.official.ready, 'boolean');
+  assert.equal(status.official.available, status.runtime.ready, '运行时健康时可加载其官方技能安装器');
+  if (status.runtime.ready) assert.equal(status.official.expectedFileCount, 10);
   assert.ok(Array.isArray(status.engines.items));
   assert.ok(status.engines.items.some((item) => item.id === 'mitmproxy' && item.status === 'unsupported_platform'));
   assert.ok(status.environment.exported.every((item) => typeof item.envVar === 'string'));
@@ -243,7 +247,7 @@ test('doctor 摘要保留 provider 可用性与失败原因，不把可选缺失
 test('安装配置与静态资源：patch、locale、icon、files 与包出口一致', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.name, 'dsh-rea-deploy');
-  assert.equal(pkg.version, '1.1.0');
+  assert.equal(pkg.version, '1.2.0');
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
   assert.equal(pkg.engines.dsh, '^0.3.0-rc.4');
@@ -269,7 +273,7 @@ test('安装配置与静态资源：patch、locale、icon、files 与包出口�
   assert.match(icon, /^<svg[^>]+width="36"[^>]+height="36"[^>]+viewBox="0 0 36 36"/);
   assert.ok(!/<script|<style|<text|<image|foreignObject/i.test(icon));
   assert.ok(Buffer.byteLength(icon) <= 256 * 1024);
-  for (const file of ['lib/index.js', 'lib/client.js', 'lib/web-api.mjs', 'lib/operations.mjs', 'lib/rea-mcp.mjs', 'bin/dsh-rea-deploy.mjs', 'README.md', 'LICENSE', 'icon.svg', 'cordis.patch.yml']) {
+  for (const file of ['lib/index.js', 'lib/client.js', 'lib/web-api.mjs', 'lib/operations.mjs', 'lib/official.mjs', 'lib/rea-mcp.mjs', 'bin/dsh-rea-deploy.mjs', 'README.md', 'LICENSE', 'icon.svg', 'cordis.patch.yml']) {
     assert.ok(fs.existsSync(path.join(ROOT, file)), file);
   }
   const error = publicError(Object.assign(new Error('x'), { code: 'X' }));

@@ -4,9 +4,10 @@ import { DEFAULT_REA_VERSION, PLUGIN_NAME, PLUGIN_VERSION } from '../lib/constan
 import { getHealthReport } from '../lib/health.mjs';
 import { importEngine, installEngine, removeEngine } from '../lib/engine-install.mjs';
 import { runMcpLauncher } from '../lib/launcher.mjs';
+import { inspectOfficialOperation, installReaOperation } from '../lib/operations.mjs';
 import { resolveDeployHome } from '../lib/paths.mjs';
 import { envPreview, getEngineStatus } from '../lib/probes.mjs';
-import { ensureRuntime, getRuntimeStatus } from '../lib/runtime.mjs';
+import { getRuntimeStatus } from '../lib/runtime.mjs';
 import { normalizeReaVersion, publicError, requestedReaVersion } from '../lib/util.mjs';
 
 const args = process.argv.slice(2);
@@ -41,7 +42,7 @@ function help() {
   process.stdout.write(lines.join('\n'));
 }
 
-function humanStatus(status, engines, preview) {
+function humanStatus(status, engines, preview, official) {
   const lines = [];
   lines.push(`${PLUGIN_NAME} ${PLUGIN_VERSION}`);
   lines.push(`数据目录: ${status.home}`);
@@ -49,6 +50,11 @@ function humanStatus(status, engines, preview) {
   lines.push(`REA 期望版本: ${status.desiredVersion}；自动安装: ${status.autoInstall ? '开' : '关'}`);
   if (status.active) lines.push(`当前激活: ${status.active.version} — ${status.active.ok ? '完整可用' : `损坏：${status.active.reasons.join(' ')}`}`);
   else lines.push('当前激活: 尚未安装（首次启动 MCP 时自动部署，或运行 install）');
+  if (official) {
+    lines.push(official.ready
+      ? `官方 REA 技能: 已完整安装 ${official.version ?? ''}（${official.toolCount ?? '?'} 个工具）— ${official.skillDirectory ?? official.destinations.map((item) => item.path).join(', ')}`
+      : `官方 REA 技能: ${official.installed ? '需修复' : '未安装'} — ${official.reason}${official.skillDirectory ? ` (${official.skillDirectory})` : ''}`);
+  }
   lines.push(`引擎/外部工具: 当前系统适用 ${engines.counts.applicable}，可用 ${engines.counts.ok}，缺少 ${engines.counts.missing}，配置异常 ${engines.counts.misconfigured}，不适用 ${engines.counts.unsupported}，可选外部服务 ${engines.counts.optionalExternal}`);
   for (const engine of engines.engines) {
     if (engine.ok) lines.push(`  [可用] ${engine.name} ${engine.version ?? ''} — ${engine.envVar ?? 'PATH'} ← ${engine.path}`);
@@ -120,19 +126,20 @@ try {
       const status = getRuntimeStatus(env, { home });
       const engines = getEngineStatus({ env, home });
       const preview = envPreview(env, { home });
-      if (json) printJson({ ok: true, runtime: status, engines: { counts: engines.counts, items: engines.engines }, environment: preview });
+      const official = action === 'status' ? await inspectOfficialOperation({ env, home }) : undefined;
+      if (json) printJson({ ok: true, runtime: status, ...(official ? { official } : {}), engines: { counts: engines.counts, items: engines.engines }, environment: preview });
       else if (action === 'list') {
         for (const engine of engines.engines) {
           process.stdout.write(`${engine.status === 'ok' ? '[可用]' : engine.status === 'unsupported_platform' ? '[不适用]' : engine.status === 'optional_external' ? '[外部]' : `[${engine.status}]`} ${engine.id} — ${engine.name}${engine.version ? ` ${engine.version}` : ''}${engine.docs ? `  ${engine.docs}` : ''}\n    用途: ${engine.usage}\n    适用系统: ${engine.applicableSystems}\n`);
         }
-      } else humanStatus(status, engines, preview);
+      } else humanStatus(status, engines, preview, official);
     } else {
       throw new Error(`未知 engines 子命令: ${action}`);
     }
   } else if (command === 'install') {
     const env = process.env;
     const version = normalizeReaVersion(positional[0] ?? requestedReaVersion(env) ?? DEFAULT_REA_VERSION);
-    printJson(await ensureRuntime(version, { env, log }));
+    printJson(await installReaOperation({ env, version, log }));
   } else if (command === 'health' || command === 'doctor') {
     const providerIndex = rest.indexOf('--provider');
     const provider = providerIndex >= 0 ? rest[providerIndex + 1] : undefined;
