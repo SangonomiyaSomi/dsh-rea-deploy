@@ -105,25 +105,10 @@ CLI 对应命令：`status`、`install [VERSION]`、`engines [list|install|impor
 - 在已经运行的 DSH 0.3.0-rc.4 中，用官方 `plugin_manager.install_bundle` 将本机 `dsh-rea-deploy` 从 1.1.0 升到 1.2.0（`version: "1.2.0"`、`changed: true`、`application: "applied"`、`warnings: []`）。重载后实际调用 `rea_deploy_status`：`plugin.version=1.2.0`、`official.ready=true`、`available=true`、`canonical=true`、`version="64"`、`toolCount=288`、`reaVersion=7.2.0`、`expectedFileCount=10`；已登记的 16 项适用工具全部可用（0 缺少、0 异常），另有 8 项不适用与 1 项外部服务；实际导出 13 个环境变量（含 `REA_IDA_MCP_CONFIG`、`REA_TSHARK_COMMAND`、`REA_CAPINFOS_COMMAND`、`REA_OBJDUMP_COMMAND`）。再次实际调用第七个工具 `rea_deploy_install_skill` 返回 `ok=true, outcome="unchanged", canonical=true`，证明修复入口幂等且不会重写已匹配的文件。
 - 升级重载后的新 MCP 进程中，真实 `mcp__rea__binary_session` 再次成功：`server_identity.package.root_path` 指向 profile 中的本插件所启动的受管运行时 `…\dsh-rea-deploy\runtimes\7.2.0`，协议协商为 `2026-07-28`，288 个 MCP 工具，预期技能修订 `64`；DSH 本会话的可用技能目录也确实出现并成功加载了 `reverse-engineer-anything`。
 
-### 1.2.3 恢复固定开关、原生详情快捷操作与截图脱敏
+### 1.2.3 不在原生插件页显示部署界面
 
-- **主面板恢复固定开关**：左侧「REA 部署」默认固定，主面板顶部有 `role="switch"` 的「固定在左侧栏」开关；关闭后撤销侧栏注册但保留独立面板与原生详情入口，重新开启后恢复；偏好通过 `localStorage` 持久化。注册与清理由 scoped `ctx.inject` / `ctx.slots.inject` 管理，重复释放幂等。
-- **原生插件详情只嵌入紧凑工具条**：通过 `ctx.slots.register({ name: 'plugins.bundle.config', key: 'dsh-rea-deploy' }, QuickActions)` 注册；工具条只含「打开部署面板」（经 `ctx.inject(['layout'], …)` 的 `layout.selectPanel('dsh-rea-deploy')` 导航）、「部署 / 修复 REA」、「运行能力体检」和固定开关，不显示运行时概览、引擎卡片或长环境变量列表。操作复用 `/rea-deploy-api/action`，按钮忙碌时禁用，结果以一行成功/失败反馈显示。仍不注册 `plugins.row.config`，不在每行或整个控制台重复出现。
+- **原生插件页只嵌入紧凑工具条**：通过 `ctx.slots.register({ name: 'plugins.bundle.config', key: 'dsh-rea-deploy' }, QuickActions)` 注册；工具条只含「打开部署面板」（经 `ctx.inject(['layout'], …)` 的 `layout.selectPanel('dsh-rea-deploy')` 导航）、「部署 / 修复 REA」、「运行能力体检」和固定开关，不显示运行时概览、引擎卡片或长环境变量列表。操作复用 `/rea-deploy-api/action`，按钮忙碌时禁用，结果以一行成功/失败反馈显示。仍不注册 `plugins.row.config`，不在每行或整个控制台重复出现。
 - **宿主版本声明修正**：`engines.dsh` 为 `>=0.3.0-rc.1 <0.4.0`，覆盖 0.3.0 的所有 rc/稳定版本及 0.4.0 之前的后续开发版本，但不擅自纳入 `0.4.0` 预发布或 `0.4.1`。之后放宽兼容范围只需更新这一处声明并重新发版。
-- **1.2.3 自动化**：`npm test` 共 31 项，25 通过、0 失败、6 项显式开启的真实联网集成测试跳过；`node --check lib/client.js` 通过。测试核对当前版本号、宿主范围、`screenshots.json` 随包发布、Client 默认注册 `main` / `plugins.bundle.config` / `sidebar.panellist`、偏好读写契约及三个插槽作用域释放。
-- **1.2.3 真实 DSH Desktop（Windows 深色主题）复测**：官方 `plugin_manager.install_bundle` 安装本机候选包，返回 `version=1.2.3`、`changed=true`、`application=applied`、`warnings=[]`。打开侧栏「REA 部署」，主面板顶部恢复「固定在左侧栏」开关，运行时标签显示 `dsh-rea-deploy 1.2.3`，其余运行时/DSH 技能/引擎内容正常加载。打开原生插件详情：DSH 标题下版本徽标为 `v1.2.3`，说明与 README 之后只有一行「REA 部署快捷操作」，包含「打开部署面板」「部署 / 修复 REA」「运行能力体检」与固定开关，DSH 自己的「包含的组件 共 2 个，2 运行中」仍在首屏可见。实测关闭固定开关后侧栏入口立即消失而原生详情工具条仍在，再打开后侧栏入口恢复；点击原生工具条的「打开部署面板」成功导航到独立主面板。部署/修复与体检按钮复用此前真实点击验证过的同一 `/rea-deploy-api/action` 接口；本轮未重新触发两次下载/体检。
-- **市场截图隐私修订**：1.2.1 截图中曾包含 DSH 左侧栏、工作区名称、会话列表、头像/账号名称及个人安装路径，这是公开交付物的隐私失误。总览图已由 1.2.3 真实桌面重新截取（含恢复的固定开关与版本徽标）；三张 `docs/screenshots/*.webp` 均重新裁剪为 **只保留主面板**（去掉整个左侧栏、顶栏、右侧桌面宠物/浮层），将用户名路径替换为 `C:\Users\<user>` / `D:\Tools\ghidra` 等通用占位，并从能力体检图中裁掉环境变量区域。成品尺寸分别为 1000×961、1020×966 与 1020×535；市场截图不再包含账号名、工作区或私人目录。`screenshots.json` 已加入 npm `files`，只引用这三张脱敏后的文件。
-- **历史版本清理**：含未脱敏截图的 1.2.1 npm 发布及 Git 标签/Release 已撤回，修复版本为 1.2.3。GitHub 仓库 1.2.0 及更早历史不包含本轮截图。
-
-### 1.2.1 控制面板收敛与宿主兼容范围（历史，部分行为已被 1.2.3 取代）
-
-- **原生插件页只保留 DSH 自己的内容**：删除 `plugins.bundle.config`、`plugins.row.config` 的内嵌部署界面以及顶部「固定在左侧栏」开关和 `localStorage` 偏好。Client 仅注册独立 `main` 面板与常驻 `sidebar.panellist` 入口，两个入口都有独立 `effect` 清理；不再存在关闭入口后必须回插件详情页寻找开关的循环。
-- **宿主版本声明**：`engines.dsh` 从 `^0.3.0-rc.4` 放宽为 `>=0.3.0-rc.1 <=0.4.0`。用 semver 逐边界核对：`0.3.0-rc.0`、`0.2.9`、`0.4.0-rc.1`、`0.4.1` 不匹配；`0.3.0-rc.1`、`0.3.0-rc.4`、`0.3.0`、`0.3.9`、`0.4.0` 匹配。范围有意不接受 `0.4.0` 的预发布版或 `0.4.1`，后续若宿主发布新的兼容版本再扩展。
-- **自动化**：`npm test` 在 1.2.1 修订后为 **31 项，25 通过、0 失败、6 项需显式开启的真实集成测试跳过**。Client 测试改为验证仅注册 `main` 与 `sidebar.panellist`、不注册两个原生插件页槽位、无偏好存储/旧开关依赖、重复释放幂等；`node --check lib/client.js` 通过。新增界面逻辑只切换展示与注册，不改变运行时、官方技能或引擎下载实现。
-- **真实 DSH Desktop 复测（Windows 10.0.26300 x64 / DSH Desktop 深色主题 / 已运行 1.2.1 候选包）**：通过官方 `plugin_manager.install_bundle` 从本地候选 tgz 安装，返回 `version=1.2.1`、`changed=true`、`application=applied`、`warnings=[]`。随后实际打开左侧常驻「REA 部署」入口，页首即「REA 运行时」，标签显示 `REA 已就绪 / REA 7.2.0 / dsh-rea-deploy 1.2.1`，顶部已无固定开关；向下滚动可看到完整的「DSH 能力接入」卡片（官方技能修订 `64`、配套 REA `7.2.0`、技能标注工具数 `288`、受管文件 `10` 个且 `canonical`、安装目录 `%USERPROFILE%\.agents\skills\reverse-engineer-anything`）以及 `可用 16 / 缺少 0 / 异常 0 / 不适用 8 / 外部服务 1` 的引擎矩阵。
-- **原生插件详情实测**：在「插件 → 已安装」点击 REA 部署，详情页直接展示 DSH 自身的标题、版本、说明与 README，随后在首屏底部即可看到「包含的组件 共 2 个，2 运行中」；没有任何部署界面、安装按钮或引擎列表被注入该详情页。左侧「REA 部署」仍独立存在并可直接打开控制面板。
-- **能力体检实测**：在 1.2.1 界面点击「运行能力体检」，按钮进入「正在体检，可能需要约 20 秒…」状态；完成后时间刷新为 `2026/12/21 20:38:57`。本次结果：doctor 核心运行时正常、`provider` 数 3（`ghidra 12.2`、`ida`、`jadx` 可用；`kuna` 因 Windows 平台限制不可用）；MCP 握手 `rea 7.2.0`、`tools/list` **288** 个工具、能力提供者 `4/5`、工具组 `61/93` 可用、可用操作 **196** 个。`doctor` 的 `exit 1` 与 `reaHealthy=false` 仍来自可选/配置项检查（含 Windows 上不支持的 Kuna），面板同时明确显示核心运行时正常与逐 provider 原因，不将其误报为运行时失败。
-- **截图已更新为 1.2.1 实机画面**：当时三张文档截图为未裁剪的 1666×1006 WebP，包含不应公开的侧栏与私人路径；1.2.3 已用裁剪脱敏后的版本替换它们。
 
 ## 数据目录与安全边界
 
