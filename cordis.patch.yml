@@ -9,7 +9,7 @@
         serverName: rea
         transport: stdio
         command: !!js "process.execPath"
-        args: !!js "(() => { const profile = process.env.DSH_PROFILE_DIR || ctx.dshHomePath('profiles', process.env.DSH_PROFILE || 'desktop'); return [profile + '/node_modules/dsh-rea-deploy/lib/rea-mcp.mjs']; })()"
+        args: !!js "(() => { const current = typeof ctx.get === 'function' ? ctx.get('profileContext') : undefined; const profile = (current && current.dir) || process.env.DSH_PROFILE_DIR || ctx.dshHomePath('profiles', process.env.DSH_PROFILE || 'desktop'); return [profile + '/node_modules/dsh-rea-deploy/lib/rea-mcp.mjs']; })()"
         env:
           ELECTRON_RUN_AS_NODE: '1'
           DSH_REA_DEPLOY_HOME: !!js "process.env.DSH_REA_DEPLOY_HOME || ''"

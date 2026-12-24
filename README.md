@@ -5,8 +5,8 @@
 
 - 为 DeepSeek Harness 提供可视化的可靠部署、启动和维护 [REA](https://github.com/morluto/rea) 的插件。
 - REA 固定使用 npm 最新发布 **7.2.0**，自带独立受管运行时、完整性校验、引擎/外部工具矩阵、能力体检与维护入口。
-- 当前版本 **1.2.3**：把原生插件详情页里的长部署界面换成紧凑快捷操作条（打开完整面板、部署/修复、能力体检、固定开关）。完整状态仍只在独立侧栏面板展示，因此原生详情中的「包含的组件」不会被推到下面。
-- 宿主兼容声明为 `>=0.3.0-rc.1 <0.4.0`。
+- 当前版本 **1.2.4**：适配 DeepSeek Harness `0.4.0-alpha.1`，修复非 Desktop profile 下 MCP 启动器错误解析到 `profiles/desktop` 的问题，并更新宿主兼容声明为 `>=0.3.0-rc.1 <=0.4.0`。
+- 宿主兼容声明为 `>=0.3.0-rc.1 <=0.4.0`。
 
 > 本插件只负责运行时与工具链的部署和检测，不代替 REA，也不内置或重新分发任何第三方逆向工具。
 
@@ -27,15 +27,15 @@
 
 ## 快速开始
 
-要求：DeepSeek Harness `>=0.3.0-rc.1 <=0.4.0`（含 `0.3.0-rc.1`、`0.3.0-rc.4` 等 `0.3.0` 预发布、`0.3.x` 稳定版与 `0.4.0`；本机实测 `0.3.0-rc.4`）、可被独立调用的 Node（REA 7.2.0 要求 `^22.23.4 || ^24.22.1 || >=26.12.1`，本机实测 v26.15.1）与随 Node 安装的 npm；首次部署需要访问 npm registry，解包后约 210 MB。
+要求：DeepSeek Harness `>=0.3.0-rc.1 <=0.4.0`（含 `0.3.x` 的预发布/稳定版与 `0.4.0` 的预发布/稳定版；本机实测 `0.3.0-rc.4` 与 `0.4.0-alpha.1`）、可被独立调用的 Node（REA 7.2.0 要求 `^22.23.4 || ^24.22.1 || >=26.12.1`，本机实测 v26.15.1）与随 Node 安装的 npm；首次部署需要访问 npm registry，解包后约 210 MB。
 
-1. 从 [npm](https://www.npmjs.com/package/dsh-rea-deploy) 安装 `dsh-rea-deploy@1.2.3`，或在 DSH 中用 `plugin_manager` 的 `install_bundle` 指定同一版本；也可以在「插件 → 添加插件 → 本地目录」选择仓库目录进行开发调试。
+1. 从 [npm](https://www.npmjs.com/package/dsh-rea-deploy) 安装 `dsh-rea-deploy@1.2.4`，或在 DSH 中用 `plugin_manager` 的 `install_bundle` 指定同一版本；也可以在「插件 → 添加插件 → 本地目录」选择仓库目录进行开发调试。
 2. 重启 DSH 或让新配置生效。首次 MCP 启动会自动下载并校验 REA，再幂等安装官方技能；也可先通过 npm 上的 CLI 手动部署（运行时和官方技能一起完成）：
 
 ```powershell
-npx --yes dsh-rea-deploy@1.2.3 install 7.2.0 --json
-npx --yes dsh-rea-deploy@1.2.3 status
-npx --yes dsh-rea-deploy@1.2.3 health --json
+npx --yes dsh-rea-deploy@1.2.4 install 7.2.0 --json
+npx --yes dsh-rea-deploy@1.2.4 status
+npx --yes dsh-rea-deploy@1.2.4 health --json
 ```
 
 3. DSH 发现新技能后（通常下一次会话；也可重新加载 DSH）可使用 `reverse-engineer-anything`，并直接调用 `mcp__rea__*`。另可使用本插件的七个管理工具：
@@ -113,6 +113,13 @@ CLI 对应命令：`status`、`install [VERSION]`、`engines [list|install|impor
 - **原生插件页只嵌入紧凑工具条**：通过 `ctx.slots.register({ name: 'plugins.bundle.config', key: 'dsh-rea-deploy' }, QuickActions)` 注册；工具条只含「打开部署面板」（经 `ctx.inject(['layout'], …)` 的 `layout.selectPanel('dsh-rea-deploy')` 导航）、「部署 / 修复 REA」、「运行能力体检」和固定开关，不显示运行时概览、引擎卡片或长环境变量列表。操作复用 `/rea-deploy-api/action`，按钮忙碌时禁用，结果以一行成功/失败反馈显示。仍不注册 `plugins.row.config`，不在每行或整个控制台重复出现。
 - **宿主版本声明修正**：`engines.dsh` 为 `>=0.3.0-rc.1 <0.4.0`，覆盖 0.3.0 的所有 rc/稳定版本及 0.4.0 之前的后续开发版本，但不擅自纳入 `0.4.0` 预发布或 `0.4.1`。之后放宽兼容范围只需更新这一处声明并重新发版。
 
+### 1.2.4 适配 DSH 0.4.0 与跨 profile 的 MCP 启动路径
+
+- **0.4.0 兼容性核对**：逐项核对 `0.4.0-alpha.1` 的 Release note 与随版本升级指南后，本插件使用的 Host 工具注册、`webServer.register` 路由、Client `slots`/`locale`/`layout` 以及 `@deepseek-ai/dsh-mcp-client` 配置在 0.4.0 中仍保留。隔离 Desktop 实测 1.2.3 已能加载，但官方 `web` profile 下 MCP 行启动失败，因此发布本适配版本。
+- **MCP 启动器路径修复**：`cordis.patch.yml` 的 `dsh-rea-deploy-mcp` 行现在优先用当前 profile 的 `profileContext.dir` 定位 `lib/rea-mcp.mjs`；仅当旧运行时没有该服务时，才依次回退到 `DSH_PROFILE_DIR`、`ctx.dshHomePath('profiles', process.env.DSH_PROFILE || 'desktop')`。旧版在 0.4.0 官方 `web` profile 的进程环境没有 `DSH_PROFILE_DIR`/`DSH_PROFILE`，会把路径固定回退到 `<DSH_HOME>/profiles/desktop/node_modules/...` 并报 `MODULE_NOT_FOUND`。修复后 Desktop、`web` 等 profile 都从自己安装的插件位置启动 MCP。
+- **宿主声明更新**：`engines.dsh` 由 `>=0.3.0-rc.1 <0.4.0` 更新为 `>=0.3.0-rc.1 <=0.4.0`，显式支持 `0.3.x` 全部版本以及 `0.4.0` 的预发布与稳定版，仍不放行 `0.4.1` 及以后版本。DSH 用 `includePrerelease: true` 比较声明，旧上界 `<0.4.0` 实际已匹配 `0.4.0-alpha.1`，却排除了 `0.4.0` 稳定版；1.2.3 文档中“不纳入 0.4.0 预发布”的描述与实际不符，本版予以更正。
+- **1.2.4 隔离验证**：在独立 `DSH_HOME` 与独立 Electron `userData` 下加载隔离安装的 DSH `0.4.0-alpha.1`。官方 `web` profile 与 Desktop profile 的 `/rea-deploy-api/status` 均返回 `plugin.version=1.2.4`、运行时 `7.2.0` 就绪与官方技能 `canonical=true`；两者的 MCP 启动路径分别解析为当前 profile 下的 `profiles/web` 与 `profiles/desktop`，旧版在 `web` 中的 `MODULE_NOT_FOUND` 不再出现。无头 Edge 实际渲染 Desktop 界面：控制面板加载出 REA 运行时、DSH 能力接入、引擎与外部工具、能力体检等完整状态；插件详情显示 `v1.2.4`、紧凑快捷操作条，以及「包含的组件」中两个组件均为「运行中」，未捕获到严重控制台异常。自动化测试为 **26 通过、0 失败、6 项需显式开启的集成测试跳过**；`engines.dsh` 另以 DSH 自带的 semver 验证接受 `0.4.0-alpha.1` 与 `0.4.0` 稳定版、拒绝 `0.4.1` 及以后版本。
+
 ## 数据目录与安全边界
 
 默认数据目录：Windows `%LOCALAPPDATA%\dsh-rea-deploy`；macOS `~/Library/Application Support/dsh-rea-deploy`；Linux `$XDG_DATA_HOME/dsh-rea-deploy` 或 `~/.local/share/dsh-rea-deploy`。可用 `DSH_REA_DEPLOY_HOME` 覆盖（补丁会把该变量从 DSH 主进程显式传给 MCP 子进程，因为 `dsh-mcp-client` 会清洗继承的 `DSH_*` 环境）。
@@ -157,7 +164,7 @@ npm test                     # 纯单元/离线测试，不下载大文件
 $env:REA_DEPLOY_LIVE_TESTS='1'; npm run test:live
 ```
 
-实测环境：Windows 10.0.26300 x64、Node v26.15.1、npm 11.21.3、DSH 0.3.0-rc.4、Eclipse Temurin JDK 25.0.5。
+历史实测环境（1.2.0 至 1.2.3 阶段）：Windows 10.0.26300 x64、Node v26.15.1、npm 11.21.3、DSH 0.3.0-rc.4、Eclipse Temurin JDK 25.0.5。1.2.4 的 DSH 0.4.0-alpha.1 隔离验证结果见上文「1.2.4」节。
 
 - 真实从 npm 部署 `rea-agents@7.2.0`：下载 tarball 48.8 MiB，SRI 与本地 SHA-512 一致；解包后 `dist`、package.json 与 addon 均通过；addon SHA-256 `d6a06640…38b043` 与 7.2.0 清单一致。
 - 幂等复用、隔离目录篡改 addon 后检测并自动重装修复、两个独立进程并发首次部署只安装一次（见 `test/live.test.mjs`）。

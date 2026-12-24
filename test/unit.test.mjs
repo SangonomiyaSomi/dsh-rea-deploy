@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 import {
   ENGINE_IDS,
   DEFAULT_REA_VERSION,
@@ -204,7 +205,7 @@ test('Host 插件注册七个工具，状态工具真实返回矩阵与官方技
   assert.equal(status.ok, true, JSON.stringify(status.error));
   // DSH 工具结果通道要求无损 JSON；可选探测字段为 undefined 时不能原样透传。
   assert.deepEqual(status, JSON.parse(JSON.stringify(status)));
-  assert.equal(status.plugin.version, '1.2.3');
+  assert.equal(status.plugin.version, '1.2.4');
   assert.equal(status.runtime.desiredVersion, '7.2.0');
   assert.equal(typeof status.official.available, 'boolean');
   assert.equal(typeof status.official.ready, 'boolean');
@@ -247,10 +248,10 @@ test('doctor 摘要保留 provider 可用性与失败原因，不把可选缺失
 test('安装配置与静态资源：patch、locale、icon、files 与包出口一致', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.name, 'dsh-rea-deploy');
-  assert.equal(pkg.version, '1.2.3');
+  assert.equal(pkg.version, '1.2.4');
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
-  assert.equal(pkg.engines.dsh, '>=0.3.0-rc.1 <0.4.0');
+  assert.equal(pkg.engines.dsh, '>=0.3.0-rc.1 <=0.4.0');
   assert.ok(pkg.exports['./locale/*.json']);
   assert.ok(pkg.exports['./icon']);
   assert.equal(pkg.exports['./client'], './lib/client.js');
@@ -286,4 +287,54 @@ test('安装配置与静态资源：patch、locale、icon、files 与包出口�
   const error = publicError(Object.assign(new Error('x'), { code: 'X' }));
   assert.equal(error.code, 'INTERNAL_ERROR');
   assert.equal(errorText(new Error('boom')), 'boom');
+});
+
+test('MCP 启动器优先使用当前 profileContext.dir，并为旧运行时保留回退', () => {
+  const patch = fs.readFileSync(path.join(ROOT, 'cordis.patch.yml'), 'utf8');
+  const literal = /^\s*args: !!js "(.+)"\s*$/m.exec(patch)?.[1];
+  assert.ok(literal, 'patch 中应包含单行 !!js args 表达式');
+  const resolveArgs = (ctx, env) => {
+    const sandbox = { ctx, process: { env } };
+    // vm 在不同 realm 创建数组；展开到当前 realm，便于用严格深度比较断言。
+    return [...vm.runInNewContext(literal, sandbox, { filename: 'cordis.patch.yml#mcp-args' })];
+  };
+  const expected = (profile) => [profile + '/node_modules/dsh-rea-deploy/lib/rea-mcp.mjs'];
+
+  // DSH 0.4.0 的 web profile：进程环境没有 DSH_PROFILE_DIR/DSH_PROFILE，必须跟随当前 profileContext。
+  const webProfile = 'D:\\dsh-home\\profiles\\web';
+  let dshHomePathCalled = false;
+  assert.deepEqual(resolveArgs({
+    get: (name) => {
+      assert.equal(name, 'profileContext');
+      return { name: 'web', dir: webProfile };
+    },
+    dshHomePath: () => {
+      dshHomePathCalled = true;
+      throw new Error('must not fall back');
+    },
+  }, {}), expected(webProfile));
+  assert.equal(dshHomePathCalled, false);
+
+  // 0.3.x 等旧运行时：没有 profileContext 服务时沿用 DSH_PROFILE_DIR。
+  const legacyProfile = 'D:\\legacy-home\\profiles\\desktop';
+  assert.deepEqual(resolveArgs({
+    get: () => undefined,
+    dshHomePath: () => { throw new Error('must not fall back'); },
+  }, { DSH_PROFILE_DIR: legacyProfile }), expected(legacyProfile));
+
+  // 无 profileContext 且无 profile 环境变量时，保留原 dshHomePath('profiles', 'desktop') 回退。
+  let homeArgs;
+  const fallbackCtx = {
+    get: () => undefined,
+    dshHomePath: (...parts) => {
+      homeArgs = parts;
+      return 'C:\\fallback-home';
+    },
+  };
+  assert.deepEqual(resolveArgs(fallbackCtx, {}), expected('C:\\fallback-home'));
+  assert.deepEqual(homeArgs, ['profiles', 'desktop']);
+
+  // 进程环境提供 DSH_PROFILE 时仍作为最后一级回退。
+  assert.deepEqual(resolveArgs(fallbackCtx, { DSH_PROFILE: 'tui' }), expected('C:\\fallback-home'));
+  assert.deepEqual(homeArgs, ['profiles', 'tui']);
 });
