@@ -205,7 +205,7 @@ test('Host 插件注册七个工具，状态工具真实返回矩阵与官方技
   assert.equal(status.ok, true, JSON.stringify(status.error));
   // DSH 工具结果通道要求无损 JSON；可选探测字段为 undefined 时不能原样透传。
   assert.deepEqual(status, JSON.parse(JSON.stringify(status)));
-  assert.equal(status.plugin.version, '1.2.4');
+  assert.equal(status.plugin.version, '1.2.5');
   assert.equal(status.runtime.desiredVersion, '7.2.0');
   assert.equal(typeof status.official.available, 'boolean');
   assert.equal(typeof status.official.ready, 'boolean');
@@ -248,10 +248,10 @@ test('doctor 摘要保留 provider 可用性与失败原因，不把可选缺失
 test('安装配置与静态资源：patch、locale、icon、files 与包出口一致', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.name, 'dsh-rea-deploy');
-  assert.equal(pkg.version, '1.2.4');
+  assert.equal(pkg.version, '1.2.5');
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
-  assert.equal(pkg.engines.dsh, '>=0.3.0-rc.1 <=0.4.0');
+  assert.equal(pkg.engines.dsh, '>=0.3.0-rc.1', '宿主声明保留最低版本，不再设置上限');
   assert.ok(pkg.exports['./locale/*.json']);
   assert.ok(pkg.exports['./icon']);
   assert.equal(pkg.exports['./client'], './lib/client.js');

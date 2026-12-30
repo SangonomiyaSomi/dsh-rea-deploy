@@ -5,8 +5,8 @@
 
 - 为 DeepSeek Harness 提供可视化的可靠部署、启动和维护 [REA](https://github.com/morluto/rea) 的插件。
 - REA 固定使用 npm 最新发布 **7.2.0**，自带独立受管运行时、完整性校验、引擎/外部工具矩阵、能力体检与维护入口。
-- 当前版本 **1.2.4**：适配 DeepSeek Harness `0.4.0-alpha.1`，修复非 Desktop profile 下 MCP 启动器错误解析到 `profiles/desktop` 的问题，并更新宿主兼容声明为 `>=0.3.0-rc.1 <=0.4.0`。
-- 宿主兼容声明为 `>=0.3.0-rc.1 <=0.4.0`。
+- 当前版本 **1.2.5**：移除 `engines.dsh` 的宿主版本上限，保留最低版本 `>=0.3.0-rc.1`，不再在 `0.4.1-alpha.1` 等后续版本上被兼容性门禁拒绝。
+- 宿主兼容声明为 `>=0.3.0-rc.1`（不设上限）。
 
 > 本插件只负责运行时与工具链的部署和检测，不代替 REA，也不内置或重新分发任何第三方逆向工具。
 
@@ -27,15 +27,15 @@
 
 ## 快速开始
 
-要求：DeepSeek Harness `>=0.3.0-rc.1 <=0.4.0`（含 `0.3.x` 的预发布/稳定版与 `0.4.0` 的预发布/稳定版；本机实测 `0.3.0-rc.4` 与 `0.4.0-alpha.1`）、可被独立调用的 Node（REA 7.2.0 要求 `^22.23.4 || ^24.22.1 || >=26.12.1`，本机实测 v26.15.1）与随 Node 安装的 npm；首次部署需要访问 npm registry，解包后约 210 MB。
+要求：DeepSeek Harness `>=0.3.0-rc.1`（不设版本上限；1.2.5 隔离实测 `0.3.0-rc.5`、`0.4.0-rc.2` 与 `0.4.1-alpha.1`，历史验证记录见各版本小节）、可被独立调用的 Node（REA 7.2.0 要求 `^22.23.4 || ^24.22.1 || >=26.12.1`，本机实测 v26.15.1）与随 Node 安装的 npm；首次部署需要访问 npm registry，解包后约 210 MB。
 
-1. 从 [npm](https://www.npmjs.com/package/dsh-rea-deploy) 安装 `dsh-rea-deploy@1.2.4`，或在 DSH 中用 `plugin_manager` 的 `install_bundle` 指定同一版本；也可以在「插件 → 添加插件 → 本地目录」选择仓库目录进行开发调试。
+1. 从 [npm](https://www.npmjs.com/package/dsh-rea-deploy) 安装 `dsh-rea-deploy@1.2.5`，或在 DSH 中用 `plugin_manager` 的 `install_bundle` 指定同一版本；也可以在「插件 → 添加插件 → 本地目录」选择仓库目录进行开发调试。
 2. 重启 DSH 或让新配置生效。首次 MCP 启动会自动下载并校验 REA，再幂等安装官方技能；也可先通过 npm 上的 CLI 手动部署（运行时和官方技能一起完成）：
 
 ```powershell
-npx --yes dsh-rea-deploy@1.2.4 install 7.2.0 --json
-npx --yes dsh-rea-deploy@1.2.4 status
-npx --yes dsh-rea-deploy@1.2.4 health --json
+npx --yes dsh-rea-deploy@1.2.5 install 7.2.0 --json
+npx --yes dsh-rea-deploy@1.2.5 status
+npx --yes dsh-rea-deploy@1.2.5 health --json
 ```
 
 3. DSH 发现新技能后（通常下一次会话；也可重新加载 DSH）可使用 `reverse-engineer-anything`，并直接调用 `mcp__rea__*`。另可使用本插件的七个管理工具：
@@ -120,6 +120,13 @@ CLI 对应命令：`status`、`install [VERSION]`、`engines [list|install|impor
 - **宿主声明更新**：`engines.dsh` 由 `>=0.3.0-rc.1 <0.4.0` 更新为 `>=0.3.0-rc.1 <=0.4.0`，显式支持 `0.3.x` 全部版本以及 `0.4.0` 的预发布与稳定版，仍不放行 `0.4.1` 及以后版本。DSH 用 `includePrerelease: true` 比较声明，旧上界 `<0.4.0` 实际已匹配 `0.4.0-alpha.1`，却排除了 `0.4.0` 稳定版；1.2.3 文档中“不纳入 0.4.0 预发布”的描述与实际不符，本版予以更正。
 - **1.2.4 隔离验证**：在独立 `DSH_HOME` 与独立 Electron `userData` 下加载隔离安装的 DSH `0.4.0-alpha.1`。官方 `web` profile 与 Desktop profile 的 `/rea-deploy-api/status` 均返回 `plugin.version=1.2.4`、运行时 `7.2.0` 就绪与官方技能 `canonical=true`；两者的 MCP 启动路径分别解析为当前 profile 下的 `profiles/web` 与 `profiles/desktop`，旧版在 `web` 中的 `MODULE_NOT_FOUND` 不再出现。无头 Edge 实际渲染 Desktop 界面：控制面板加载出 REA 运行时、DSH 能力接入、引擎与外部工具、能力体检等完整状态；插件详情显示 `v1.2.4`、紧凑快捷操作条，以及「包含的组件」中两个组件均为「运行中」，未捕获到严重控制台异常。自动化测试为 **26 通过、0 失败、6 项需显式开启的集成测试跳过**；`engines.dsh` 另以 DSH 自带的 semver 验证接受 `0.4.0-alpha.1` 与 `0.4.0` 稳定版、拒绝 `0.4.1` 及以后版本。
 
+### 1.2.5 移除宿主版本上限
+
+- **兼容范围调整**：`engines.dsh` 由 `>=0.3.0-rc.1 <=0.4.0` 调整为 `>=0.3.0-rc.1`，删除上限并保留最低版本；不设上限只表示宿主版本门禁不再拦截，未来 DSH 若出现破坏性变更仍需按 Release note 重新评估。DSH 以 `includePrerelease: true` 比较声明，`0.4.1-alpha.1` 及后续预发布/正式版不再因旧上限被 `incompatible-version` 拒绝。
+- **变更范围**：只调整宿主版本声明、插件版本号、对应测试与文档；Host 工具、Web API、Client 面板与 MCP 启动逻辑保持不变。对照 `0.4.1-alpha.1` 的 Release note、升级指南及安装制品源码，本插件使用的 `tools.register`、`webServer.register`、`dsh-mcp-client` stdio 配置、Client `slots`/`locale`/`layout` 与 `__ModuleLoader__` 均仍保留。
+- **1.2.5 隔离验证**：在独立版本槽中用最终 `npm pack` 产物安装并启动 Web 模板测试 profile。`0.4.1-alpha.1`、`0.4.0-rc.2` 与 `0.3.0-rc.5` 均成功加载 `dsh-rea-deploy@1.2.5`，认证访问 `/rea-deploy-api/status` 返回 `HTTP 200`、`ok=true`、`plugin.version=1.2.5`、`defaultReaVersion=7.2.0`；无 `incompatible-version`、`FiberError`、`NOT_LIVE` 或 `MODULE_NOT_FOUND`。隔离槽内的 Node 旁没有 npm，因此状态中的 `runtime.ready`/`official.ready` 为 `false` 并记录 `NPM_NOT_FOUND`；本次未进行真实 REA 部署、引擎安装或浏览器渲染验证。
+- **声明与自动化检查**：DSH 自带的 semver 7.8.6 验证新声明接受 `0.3.0-rc.1`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.3.0`、`0.4.0-alpha.1`、`0.4.0-rc.2`、`0.4.0`、`0.4.1-alpha.1`、`0.4.1-rc.1`、`0.4.1`、`0.5.0-alpha.1`、`0.5.0`、`0.10.0`、`1.0.0`，拒绝低于 `0.3.0-rc.1` 的 `0.2.9`、`0.3.0-alpha.1`、`0.3.0-rc.0` 与 `0.3.0-0`；旧声明 `<=0.4.0` 则拒绝 `0.4.1-alpha.1`。`npm run check`：32 项测试中 **26 通过、0 失败、6 项需显式开启的集成测试跳过**。
+
 ## 数据目录与安全边界
 
 默认数据目录：Windows `%LOCALAPPDATA%\dsh-rea-deploy`；macOS `~/Library/Application Support/dsh-rea-deploy`；Linux `$XDG_DATA_HOME/dsh-rea-deploy` 或 `~/.local/share/dsh-rea-deploy`。可用 `DSH_REA_DEPLOY_HOME` 覆盖（补丁会把该变量从 DSH 主进程显式传给 MCP 子进程，因为 `dsh-mcp-client` 会清洗继承的 `DSH_*` 环境）。
@@ -164,7 +171,7 @@ npm test                     # 纯单元/离线测试，不下载大文件
 $env:REA_DEPLOY_LIVE_TESTS='1'; npm run test:live
 ```
 
-历史实测环境（1.2.0 至 1.2.3 阶段）：Windows 10.0.26300 x64、Node v26.15.1、npm 11.21.3、DSH 0.3.0-rc.4、Eclipse Temurin JDK 25.0.5。1.2.4 的 DSH 0.4.0-alpha.1 隔离验证结果见上文「1.2.4」节。
+历史实测环境（1.2.0 至 1.2.3 阶段）：Windows 10.0.26300 x64、Node v26.15.1、npm 11.21.3、DSH 0.3.0-rc.4、Eclipse Temurin JDK 25.0.5。1.2.4 的 DSH 0.4.0-alpha.1 隔离验证结果见上文「1.2.4」节；1.2.5 的 DSH 0.3.0-rc.5、0.4.0-rc.2 与 0.4.1-alpha.1 隔离验证结果见上文「1.2.5」节。
 
 - 真实从 npm 部署 `rea-agents@7.2.0`：下载 tarball 48.8 MiB，SRI 与本地 SHA-512 一致；解包后 `dist`、package.json 与 addon 均通过；addon SHA-256 `d6a06640…38b043` 与 7.2.0 清单一致。
 - 幂等复用、隔离目录篡改 addon 后检测并自动重装修复、两个独立进程并发首次部署只安装一次（见 `test/live.test.mjs`）。

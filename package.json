@@ -1,6 +1,6 @@
 {
   "name": "dsh-rea-deploy",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "description": "Reliably deploy, verify, and launch REA for DeepSeek Harness from a pinned, self-contained npm release.",
   "author": "SangonomiyaSomi",
   "license": "MIT",
@@ -53,7 +53,7 @@
   },
   "engines": {
     "node": ">=22.19.0",
-    "dsh": ">=0.3.0-rc.1 <=0.4.0"
+    "dsh": ">=0.3.0-rc.1"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
