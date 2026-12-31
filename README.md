@@ -21,7 +21,7 @@
 - **独立可视化控制面板 + 原生详情快捷操作**：Client 注册 `main` 面板（`dsh-rea-deploy`）、`plugins.bundle.config`（仅 `dsh-rea-deploy` 一个紧凑工具条，不注册逐行的 `plugins.row.config`），以及可开关的 `sidebar.panellist`「REA 部署」入口。侧栏入口默认固定，开关位于主面板与原生详情工具条中，偏好持久化到 `localStorage` 的 `dsh-rea-deploy.sidebar-pinned.v1`。完整控制面板包含运行时状态与校验摘要、版本部署/修复/切换、DSH 官方技能接入、全部引擎与外部工具的用途/适用系统/版本/路径/原因、受管安装/导入/移除、能力体检按钮与最近结果、将注入 REA 的环境变量；宽表格为响应式卡片，深浅主题只使用 DSH 主题 token。原生插件详情页只显示一行紧凑操作条与成功/失败反馈，长状态卡片不会挤占 DSH 自己的描述和「包含的组件」。
 - **面板与工具共用核心**：全部面板操作通过 `/rea-deploy-api/status` 与 `/rea-deploy-api/action`（`auth: required`、同源、JSON、请求体 64 KiB 上限、`Cache-Control: no-store`）调用与七个 Host 工具相同的一套 `lib/operations.mjs` 核心，不在 Client 重复业务逻辑。
 
-![REA 部署控制面板实机截图：运行时概览与 DSH 能力接入](assest/screenshots/control-panel-overview.webp)
+![REA 部署控制面板实机截图：运行时概览与 DSH 能力接入](assets/screenshots/control-panel-overview.webp)
 
 ## 快速开始
 
@@ -112,9 +112,9 @@ $env:REA_DEPLOY_LIVE_TESTS='1'; npm run test:live
 
 **边界**：未在 Linux/macOS 实机验证（相关目录、包名按通用逻辑实现，Windows 是本轮完整实测平台）；Ghidra、Rizin、IDA Pro 本体等自备/商业工具不提供自动下载；`frida-tools`/`mitmproxy` 的 pip 安装分支未做从零联网安装的真实测试（只在旧环境已安装实例上验证了用户脚本目录探测）；未对真实 APK/DEX 做反编译产物正确性回归（那属于 REA/引擎本身的验证）。Windows 下的 objdump 与 Wireshark 套件目前只冻结了 win32-x64 资产，其他平台可继续用自动探测/导入。`doctor` 的 `reaHealthy=false` 可能仍因可选 provider/配置漂移出现，应结合逐项 `providers` 与 `coreRuntimeOk` 查看，不等同于上述四项安装失败。
 
-![控制面板：DSH 能力接入与引擎矩阵（可用 16、缺少 0）](assests/screenshots/engine-installed-via-panel.webp)
+![控制面板：DSH 能力接入与引擎矩阵（可用 16、缺少 0）](assets/screenshots/engine-installed-via-panel.webp)
 
-![能力体检结果：只保留 doctor 与 MCP 握手统计，不含环境变量路径](assests/screenshots/capability-health.webp)
+![能力体检结果：只保留 doctor 与 MCP 握手统计，不含环境变量路径](assets/screenshots/capability-health.webp)
 
 ## 安装到 DSH 时的已知环境问题
 
